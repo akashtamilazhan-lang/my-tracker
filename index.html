@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Private Work Tracker</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f4f9; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); width: 100%; max-width: 500px; }
+        h2 { text-align: center; color: #333; }
+        input, button { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        button { background: #28a745; color: white; border: none; cursor: pointer; font-weight: bold; }
+        .task-item { background: #eee; padding: 10px; margin-top: 10px; border-radius: 5px; position: relative; }
+        .task-item small { color: #666; display: block; }
+        .delete-btn { position: absolute; right: 10px; top: 10px; color: red; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Daily Tracker & Reminders</h2>
+    <input type="text" id="taskInput" placeholder="Enter course or work name...">
+    <input type="datetime-local" id="taskTime">
+    <button onclick="addTask()">Add Task & Set Reminder</button>
+
+    <div id="taskList"></div>
+</div>
+
+<script>
+    // Load tasks on startup
+    document.addEventListener('DOMContentLoaded', () => {
+        loadTasks();
+        if (Notification.permission !== "granted") {
+            Notification.requestPermission();
+        }
+    });
+
+    function addTask() {
+        const task = document.getElementById('taskInput').value;
+        const time = document.getElementById('taskTime').value;
+
+        if (!task || !time) return alert("Please fill in both fields");
+
+        const taskObj = { id: Date.now(), task, time, completed: false };
+        let tasks = JSON.parse(localStorage.getItem('myTasks')) || [];
+        tasks.push(taskObj);
+        localStorage.setItem('myTasks', JSON.stringify(tasks));
+
+        document.getElementById('taskInput').value = '';
+        loadTasks();
+        scheduleNotification(task, time);
+    }
+
+    function loadTasks() {
+        const list = document.getElementById('taskList');
+        const tasks = JSON.parse(localStorage.getItem('myTasks')) || [];
+        list.innerHTML = tasks.map(t => `
+            <div class="task-item">
+                <strong>${t.task}</strong>
+                <small>Deadline: ${new Date(t.time).toLocaleString()}</small>
+                <span class="delete-btn" onclick="deleteTask(${t.id})">✖</span>
+            </div>
+        `).join('');
+    }
+
+    function deleteTask(id) {
+        let tasks = JSON.parse(localStorage.getItem('myTasks'));
+        tasks = tasks.filter(t => t.id !== id);
+        localStorage.setItem('myTasks', JSON.stringify(tasks));
+        loadTasks();
+    }
+
+    // Reminder Function
+    function scheduleNotification(task, time) {
+        const targetTime = new Date(time).getTime();
+        const currentTime = new Date().getTime();
+        const delay = targetTime - currentTime;
+
+        if (delay > 0) {
+            setTimeout(() => {
+                new Notification("Work Reminder!", {
+                    body: `Time to complete: ${task}`,
+                    icon: "https://cdn-icons-png.flaticon.com/512/1827/1827347.png"
+                });
+            }, delay);
+        }
+    }
+</script>
+
+</body>
+</html>
